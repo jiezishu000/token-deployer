@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERC-20 Token Deployer — Generate & Deploy</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --gold: #d29922;
+    --radius: 8px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text); padding: 20px;
+  }
+  .container { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 24px; margin-bottom: 8px; }
+  .subtitle { color: var(--text-dim); margin-bottom: 24px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .card h2 { font-size: 16px; margin-bottom: 16px; color: var(--accent); }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; color: var(--text-dim); margin-bottom: 4px; }
+  .field input, .field select {
+    width: 100%; padding: 8px 12px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 4px;
+    color: var(--text); font-size: 14px;
+  }
+  .field input:focus { outline: none; border-color: var(--accent); }
+
+  .toggle-row { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .toggle-row label { font-size: 13px; color: var(--text-dim); }
+
+  .btn {
+    padding: 10px 20px; border: none; border-radius: 6px;
+    font-size: 14px; cursor: pointer; font-weight: 600;
+    transition: opacity .2s;
+  }
+  .btn:hover { opacity: .85; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-gold { background: var(--gold); color: #000; }
+
+  pre {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 16px; overflow-x: auto;
+    font-size: 12px; line-height: 1.5; margin-top: 8px;
+    white-space: pre-wrap;
+  }
+
+  .copy-btn {
+    float: right; padding: 4px 12px; font-size: 12px;
+    border: 1px solid var(--border); border-radius: 4px;
+    background: var(--surface); color: var(--text); cursor: pointer;
+  }
+  .copy-btn:hover { background: var(--border); }
+
+  .donation-box {
+    margin-top: 20px; padding: 16px; border: 1px solid var(--gold);
+    border-radius: var(--radius); background: rgba(210,153,34,0.05);
+    font-size: 13px; color: var(--gold);
+  }
+  .donation-box code {
+    display: block; margin: 4px 0; font-size: 12px; color: var(--text);
+    word-break: break-all;
+  }
+
+  .status { margin-top: 16px; padding: 12px; border-radius: 4px; display: none; }
+  .status.success { display: block; background: rgba(63,185,80,0.1); border: 1px solid var(--green); color: var(--green); }
+  .status.error { display: block; background: rgba(248,81,73,0.1); border: 1px solid #f85149; color: #f85149; }
+
+  .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .checkbox-group label { font-size: 13px; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🪙 ERC-20 Token Generator</h1>
+<p class="subtitle">Configure your token, get production-ready Solidity code + deployment instructions.</p>
+
+<div class="grid">
+  <!-- LEFT: Configuration -->
+  <div class="card">
+    <h2>Token Configuration</h2>
+    <div class="field">
+      <label>Token Name</label>
+      <input type="text" id="tokenName" value="My Token" oninput="generateCode()">
+    </div>
+    <div class="field">
+      <label>Token Symbol</label>
+      <input type="text" id="tokenSymbol" value="MYT" oninput="generateCode()">
+    </div>
+    <div class="field">
+      <label>Decimals</label>
+      <input type="number" id="decimals" value="18" min="0" max="18" oninput="generateCode()">
+    </div>
+    <div class="field">
+      <label>Initial Supply</label>
+      <input type="text" id="supply" value="1000000" oninput="generateCode()">
+    </div>
+    <div class="field">
+      <label>Owner Address</label>
+      <input type="text" id="owner" value="" placeholder="Leave empty for deployer = owner" oninput="generateCode()">
+    </div>
+
+    <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px;">
+      <div class="toggle-row">
+        <label><input type="checkbox" id="mintable" checked onchange="generateCode()"> Mintable (owner can mint)</label>
+      </div>
+      <div class="toggle-row">
+        <label><input type="checkbox" id="burnable" checked onchange="generateCode()"> Burnable (holders can burn)</label>
+      </div>
+      <div class="toggle-row">
+        <label><input type="checkbox" id="pausable" onchange="generateCode()"> Pausable (owner can pause transfers)</label>
+      </div>
+      <div class="toggle-row">
+        <label><input type="checkbox" id="permit" checked onchange="generateCode()"> ERC-20 Permit (gasless approvals)</label>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <button class="btn btn-gold" onclick="copyCode()">📋 Copy Contract Code</button>
+      <button class="btn btn-primary" onclick="downloadContract()">⬇ Download .sol</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: Generated Code -->
+  <div class="card">
+    <h2>Generated Contract</h2>
+    <button class="copy-btn" onclick="copyCode()">📋 Copy</button>
+    <pre id="contractOutput">// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.28;
+
+// Configure your token above ☝️</pre>
+  </div>
+</div>
+
+<!-- Deployment Instructions -->
+<div class="card" style="margin-top: 20px;">
+  <h2>Deployment Instructions</h2>
+  <ol style="font-size:14px;line-height:1.8;padding-left:20px;color:var(--text-dim);">
+    <li>Copy the generated contract code (click <strong>📋 Copy</strong> above)</li>
+    <li>Go to <a href="https://remix.ethereum.org" target="_blank" style="color:var(--accent)">Remix IDE</a></li>
+    <li>Create a new file <code style="background:var(--bg);padding:2px 6px;border-radius:3px;">MyToken.sol</code> and paste the code</li>
+    <li>Compile with Solidity 0.8.28+</li>
+    <li>Deploy via "Injected Provider" (MetaMask)</li>
+    <li>Choose network: Polygon (cheap) or Ethereum (secure)</li>
+  </ol>
+</div>
+
+<!-- Donation / Payment -->
+<div class="donation-box">
+  <strong>☕ Liked this tool? Support development — 1 USDT helps keep it free:</strong><br>
+  <strong>EVM (Polygon/ETH/BNB):</strong> <code>0xa66c92bcb095533ed878fc30a4cbd24dc8edde93</code>
+  <strong>TRC20 (USDT):</strong> <code>TEwbbfoUtQTTfQFFD6fbLcnSD7tdrdpRx6</code>
+  <strong>Solana:</strong> <code>BvXqSW5Fwc6LMTyJopbRkQPLYDQFV9hEfR5sMthq73m8</code>
+  <br><br>
+  <strong>Need a custom contract?</strong> I deploy tokens for <strong>1 USDT</strong> — send to any address above and I'll deliver within 24h.
+</div>
+
+<div id="status" class="status"></div>
+
+<script>
+function generateCode() {
+  const name = document.getElementById('tokenName').value || 'MyToken';
+  const symbol = document.getElementById('tokenSymbol').value || 'MTK';
+  const decimals = parseInt(document.getElementById('decimals').value) || 18;
+  const supply = document.getElementById('supply').value || '1000000';
+  const owner = document.getElementById('owner').value.trim();
+  const mintable = document.getElementById('mintable').checked;
+  const burnable = document.getElementById('burnable').checked;
+  const pausable = document.getElementById('pausable').checked;
+  const permit = document.getElementById('permit').checked;
+
+  const useOwner = owner || 'msg.sender';
+  const formattedSupply = supply.includes('e') ? supply : supply + ' * 10 ** ' + decimals;
+
+  let imports = 'import "@openzeppelin/contracts/token/ERC20/ERC20.sol";\n';
+  let parents = 'ERC20';
+  let extra = '';
+
+  if (mintable) {
+    imports += 'import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Burnable.sol";\n';
+    parents = 'ERC20Burnable';
+  }
+  if (burnable && mintable) {
+    parents = 'ERC20Burnable';
+  } else if (burnable) {
+    imports += 'import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Burnable.sol";\n';
+    parents = 'ERC20Burnable';
+  }
+  if (pausable) {
+    imports += 'import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Pausable.sol";\n';
+    imports += 'import "@openzeppelin/contracts/access/Ownable.sol";\n';
+    parents += ', ERC20Pausable, Ownable';
+  } else {
+    imports += 'import "@openzeppelin/contracts/access/Ownable.sol";\n';
+    parents += ', Ownable';
+  }
+  if (permit) {
+    imports += 'import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";\n';
+    parents += ', ERC20Permit';
+  }
+
+  let code = `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.28;
+
+${imports}
+
+/**
+ * @title ${name}
+ * @dev Generated by Token Deployer
+ */
+contract ${symbol} is ${parents} {
+
+    constructor(address initialOwner)
+        ERC20("${name}", "${symbol}")
+        ${permit ? 'ERC20Permit("${name}")' : ''}
+        ${pausable ? 'Ownable(initialOwner)' : 'Ownable(initialOwner)'}
+    {
+        _mint(initialOwner, ${formattedSupply});
+    }\n`;
+
+  if (mintable) {
+    code += `
+    /// @notice Mint new tokens (owner only)
+    function mint(address to, uint256 amount) external onlyOwner {
+        _mint(to, amount);
+    }\n`;
+  }
+
+  if (pausable) {
+    code += `
+    /// @notice Pause all token transfers (owner only)
+    function pause() external onlyOwner { _pause(); }
+
+    /// @notice Unpause token transfers (owner only)
+    function unpause() external onlyOwner { _unpause(); }
+
+    /// @dev Hook override to enforce pausable
+    function _update(address from, address to, uint256 value)
+        internal override(ERC20, ERC20Pausable)
+    {
+        super._update(from, to, value);
+    }\n`;
+  }
+
+  // ERC20Permit overrides if both burnable and permit
+  if (permit) {
+    code += `
+    /// @dev Required override for ERC20Permit
+    function nonces(address owner)
+        public view override(ERC20Permit) returns (uint256)
+    {
+        return super.nonces(owner);
+    }\n`;
+  }
+
+  code += `\n    function decimals() public pure override returns (uint8) {
+        return ${decimals};
+    }
+}`;
+
+  document.getElementById('contractOutput').textContent = code;
+  return code;
+}
+
+function copyCode() {
+  const code = document.getElementById('contractOutput').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    const status = document.getElementById('status');
+    status.className = 'status success';
+    status.textContent = '✅ Contract code copied to clipboard!';
+    setTimeout(() => { status.className = 'status'; }, 3000);
+  });
+}
+
+function downloadContract() {
+  const name = document.getElementById('tokenName').value || 'Token';
+  const code = document.getElementById('contractOutput').textContent;
+  const blob = new Blob([code], {type: 'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name.replace(/\\s+/g, '_') + '.sol';
+  a.click();
+  URL.revokeObjectURL(blob);
+}
+
+// Generate on load
+generateCode();
+</script>
+
+<p style="text-align:center;margin-top:30px;font-size:12px;color:var(--text-dim);">
+  Built with ❤️ | ERC-20 Token Generator | May 2026
+</p>
+</div>
+</body>
+</html>
